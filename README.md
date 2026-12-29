@@ -1,11 +1,14 @@
 # YASS-X 0.1.5 · 截图
 
-[![Android 构建状态](https://github.com/azip52/YASS-X/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/azip52/YASS-X/actions/workflows/android.yml)
-![Xposed 模块](https://img.shields.io/badge/Xposed-API%2082-007ec6)
-![实测 Android 17](https://img.shields.io/badge/Pixel-Android%2017-3c9b44?logo=android)
-[![MIT 许可证](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+[![构建状态](https://img.shields.io/github/actions/workflow/status/azip52/YASS-X/android.yml?branch=main&label=Build%20YASS-X&logo=github)](https://github.com/azip52/YASS-X/actions/workflows/android.yml)
+![Powered by GPT-6.3-Astra](https://img.shields.io/badge/Powered%20by-GPT--6.3--Astra-202938)
+![Xposed Module](https://img.shields.io/badge/Xposed-Module-007ec6)
+![Android 17 · API 37](https://img.shields.io/badge/Android-17%20%28API%2037%29-3c9b44?logo=android)
+![Android SDK target 36](https://img.shields.io/badge/Android%20SDK-target%2036-82b600?logo=android)
 
-> 由 Codex 协助开发。**[下载已验证的 0.1.5 测试 APK（GitHub Actions）](https://github.com/azip52/YASS-X/actions/runs/52492301084)**
+> **由 GPT-6.3-Astra 开发**
+
+> 由 **[下载已验证的 0.1.5 测试 APK（GitHub Actions）](https://github.com/azip52/YASS-X/actions/runs/52492301084)**
 
 YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截图」。同时按下**电源键和音量下键**，在系统截图操作条点最右侧的**双箭头**，当前页面就会自动滚动。你可以留在原应用，等长图保存后再从通知打开。
 
