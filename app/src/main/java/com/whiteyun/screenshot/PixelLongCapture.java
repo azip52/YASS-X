@@ -32,6 +32,7 @@ final class PixelLongCapture {
         handle.getParameterTypes()[2].getDeclaredField("mReplyTo");
         Class<?> binder = type(loader, "ui.binder.ScreenshotShelfViewBinder");
         Method update = named(binder, "updateActions", List.class);
+        Method scroll = named(controller, "requestScrollCapture", UUID.class, UserHandle.class);
         XposedBridge.hookMethod(handle, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam p) {
                 Messenger reply = (Messenger) field(p.args[2], "mReplyTo");
@@ -63,6 +64,11 @@ final class PixelLongCapture {
             @Override protected void beforeHookedMethod(MethodHookParam p) { removeChip((View) p.args[1]); }
             @Override protected void afterHookedMethod(MethodHookParam p) {
                 if (offer != null && offer.shelf == p.args[1] && !p.hasThrowable()) addChip(offer);
+            }
+        });
+        XposedBridge.hookMethod(scroll, new XC_MethodHook() {
+            @Override protected void beforeHookedMethod(MethodHookParam h) {
+                if (offer != null && offer.shot == field(h.thisObject, "screenshotData")) h.setResult(null);
             }
         });
         Log.i("YASS-X", "Pixel long screenshot hooks installed");
