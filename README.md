@@ -8,7 +8,7 @@
 
 > **由 GPT-6.3-Astra 开发**
 
-**[下载 main 的测试 APK（GitHub Actions）](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)**
+**[下载已验证的 0.2.1 测试 APK（GitHub Actions #11）](https://github.com/azip52/YASS-X/actions/runs/52498611576)**
 
 YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截图」。同时按下**电源键和音量下键**，在系统截图操作条点最右侧的**双箭头**，当前页面就会自动滚动。你可以留在原应用，等长图保存后再从通知打开。
 
@@ -21,7 +21,7 @@ YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截�
 
 ## 下载与启用
 
-1. 登录 GitHub，打开上方的构建页面，选择绿色通过的运行，在 **Artifacts** 中下载 **YASS-X-debug**。解压 ZIP，安装其中的 `app-debug.apk`。如果这次运行的产物已过期，可查看 `main` 上较新的成功构建。[构建列表](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)
+1. 登录 GitHub，打开上方的构建页面，在 **Artifacts** 中下载 **YASS-X-debug**。解压 ZIP，安装其中的 `app-debug.apk`。如果这次运行的产物已过期，可查看 `main` 上较新的成功构建。[构建列表](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)
 2. 打开一次「截图」。请允许通知，以便从完成通知打开图片。关闭通知时，成功生成的图片仍会写入相册。
 3. 在 Vector 中启用「截图」，勾选**系统界面**（`com.android.systemui`），应用更改并**重启手机**。
 4. 打开系统设置等可滚动页面，按一次截图组合键。在原有的分享和编辑按钮旁，应能看到上图的双箭头。

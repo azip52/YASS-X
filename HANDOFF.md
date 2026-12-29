@@ -1,6 +1,6 @@
 # YASS-X 开发交接
 
-**开发基线为 0.2.1（versionCode 30）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [上一版已验收源码 a843592](https://github.com/azip52/YASS-X/tree/a843592c0cf29ab2cda21d400105dcc6713d481e) · [Actions #6](https://github.com/azip52/YASS-X/actions/runs/52492301084)
+**开发基线为 0.2.1（versionCode 30）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [已验收源码 3d31d78](https://github.com/azip52/YASS-X/tree/3d31d7865a511b3ea0b4aa72bbe48dd80d0922a0) · [Actions #11](https://github.com/azip52/YASS-X/actions/runs/52498611576)
 
 ## 产品约定
 
@@ -40,12 +40,13 @@
 | 0.1.4 · [fdcbb83](https://github.com/azip52/YASS-X/commit/fdcbb8396e9982606b7e9d09c09af2a82790e84a) · [#5](https://github.com/azip52/YASS-X/actions/runs/52491832219) | 将原生截图服务绑定延续到滚动会话结束。 | 自绘页关闭文档滚动，仅响应指针重绘。超过 12 秒后点「结束」，9 帧合成 1080 × 5893。对照 SysRq 截图来源为 7，编辑进入 Pixel 自带编辑器。 |
 | 0.1.5 · [a843592](https://github.com/azip52/YASS-X/commit/a843592c0cf29ab2cda21d400105dcc6713d481e) · [#6](https://github.com/azip52/YASS-X/actions/runs/52492301084) | 采用 Pixel 原生动作模型绘制长截图按钮。 | 分享、编辑、长截图的点击区域均为 117 × 117 px。点双箭头后，6 帧合成 1080 × 5042。通知发出后清空查看器设置，再点该通知，Google 相册打开原图。 |
 | 0.2.0 · [67342fb](https://github.com/azip52/YASS-X/commit/67342fb31bdf2e7d7985d619bb1ee050935b84a3) · [#10](https://github.com/azip52/YASS-X/actions/runs/52497739049) | 迁移到 libxposed API 101、限定 SDK 范围、识别 Activity 别名并按 URI 清理原图。 | 升级并重启后，截图进程加载 API 101。原故障页面取得首帧，切换任务后停止并保留原图。系统设置自动到底，5 帧合成 1080 × 4852，删除本次原图，相邻普通截图保留。 |
+| 0.2.1 · [3d31d78](https://github.com/azip52/YASS-X/commit/3d31d7865a511b3ea0b4aa72bbe48dd80d0922a0) · [#11](https://github.com/azip52/YASS-X/actions/runs/52498611576) | 在首帧记录前台 Activity，支持策略返回任务入口的子页面。 | 「所有应用」页手动结束，4 帧合成 1080 × 4239；系统设置自动到底，6 帧合成 1080 × 6438。两次只删除各自的原图。编辑进入配置的 Google 相册，完成通知分别在指定的 Files 和默认 Google 相册打开对应成品。 |
 
 ## 开发、构建与安装
 
 - **分支与网络**　所有改动直接提交 `main`。本地做代码修改和校验，构建交给 GitHub Actions。本机访问 GitHub 遇到网络问题时，可按命令使用 `git -c http.proxy=socks5h://127.0.0.1:7890 …`。
 - **构建配置**　JDK 17、Gradle 8.11.1、AGP 8.10.1，`minSdk/compileSdk/targetSdk 36`。现代 libxposed API 101.0.1 的类只用于编译。APK 通过 `META-INF/xposed/` 声明入口和 SystemUI 静态作用域。模块在 `onPackageReady` 核对 API 37、包名和进程名后注册拦截器。工作流在 `main` 推送后运行 `:app:assembleDebug` 并上传 `YASS-X-debug`。[应用配置](app/build.gradle) · [工作流](.github/workflows/android.yml)
-- **产物溯源**　每次 APK 构建都按提交 SHA 找对应运行，核对分支、成功状态和压缩包摘要，解压后安装到 ADB 测试机。这台测试机已调整为允许不同测试签名覆盖安装。0.1.5 的 Actions artifact ID 为 `18132841954`，ZIP 的 SHA-256 为 `2074c1f62492fedef56874b25a39f7d082e20f8ac18049cff21d7a493c1a79c7`，解压后 APK 的 SHA-256 为 `103478fd9bc2552f946236e5d3b5811eb71011557080ebd9cf779f2d0376e79b`。
+- **产物溯源**　每次 APK 构建都按提交 SHA 找对应运行，核对分支、成功状态和压缩包摘要，解压后安装到 ADB 测试机。这台测试机已调整为允许不同测试签名覆盖安装。0.2.1 的 Actions artifact ID 为 `18135536697`，ZIP 的 SHA-256 为 `41805670cf236fe95048116f2ae41b008bc6dd3ef0dc7c3e0ab9905c05099e3f`，解压后 APK 的 SHA-256 为 `59539b65bef01d55767cc13c732fff5c4819d5e8a3c3d6d996ba3661bc7b6fe9`。
 
 在已解压 APK 的目录内运行以下 PowerShell 命令。涉及 SystemUI 的改动，安装后在 Vector 确认「截图」已启用、作用域已勾选「系统界面」，重启手机并解锁，再做组合键验收。模块 APK 安装成功和宿主已加载新代码是两个检查点。
 
@@ -73,6 +74,12 @@ adb -s $serial shell run-as com.whiteyun.screenshot ls -R files/image-jobs
 
 在系统设置的子页面，策略还可能返回任务的启动组件。0.2.1 在收到首帧时核对任务 ID、显示器、所属应用和组件关系，同时记住真正位于前台的 Activity。点击双箭头及之后的手势都必须仍处于该任务和该 Activity。
 
+### 0.2.1 真机复核
+
+- **失败和重试**　仅在专门创建的 debug 采集任务中备份首帧，并将临时帧换为无效 PNG。任务进入 `retry.json` 后，MediaStore 中仍有原图。恢复测试帧并点失败通知重试，1080 × 3955 成品发布后原图才消失，私有任务目录清空。
+- **前台和手动停止**　从出现过误判的别名入口进入后成功取得首帧，此时切换任务会停止，保留该张普通截图。一次 ADB 点「结束」与模拟拖动重合，系统拒绝继续向其他 UID 投递输入，已有四帧正常保存。后续调试应同时核对日志、成品与请求回调。
+- **首页和配置**　两个首页按钮分别打开网页捕获页和系统选图器。临时编辑器和查看器配置已恢复留空。当前实机为 API 37；API 36 的独立首页与模块跳过行为仅做了源码和 APK 配置校验。
+
 ## 下一轮回归
 
 | 场景 | 操作与判据 |
@@ -80,7 +87,7 @@ adb -s $serial shell run-as com.whiteyun.screenshot ls -R files/image-jobs
 | ROM 升级后按钮消失 | 核对实际截图进程、`Pixel long screenshot hooks installed` 和 `SystemUI screenshot source=1`。已有记录中，资源类加载器也可能单独报告 `Unsupported SystemUI screenshot adapter`。结合实际进程、加载成功日志及可点按的双箭头判断。 |
 | 修改滚动或宿主生命周期 | 在系统设置页自动到底，再用禁止文档滚动、按指针位移重绘的 Canvas 页面持续采集超过 12 秒并点「结束」。检查原应用仍可操作、成品可读、只收到本任务的一条完成通知。若「结束」无响应，在采集期间用 `dumpsys activity services com.android.systemui/.screenshot.TakeScreenshotService` 核对系统进程的绑定。 |
 | 修改算法、队列或打开方式 | 从一张 480 × 1200 的非重复图裁出前 800 行和后 800 行，按顺序选图，逐像素比较成品。用两条不同图片的通知，修改查看器后逆序点开，核对 Activity、URI 和只读授权；清空两组配置后复测默认行为。 |
-| 尚待真机验证 | 实体按键由人按下和最近任务入口尚缺独立记录。横屏、切换任务、锁屏、工作资料、受保护窗口与存储写入失败需逐项验证。记录来源、停止位置、关联的任务和最终相册内容。其他设备或 ROM 需重新核对 SystemUI 私有接口。 |
+| 尚待真机验证 | 实体按键由人按下和最近任务入口尚缺独立记录。横屏、锁屏、工作资料、受保护窗口与存储写入失败需逐项验证。记录来源、停止位置、关联的任务和最终相册内容。其他设备或 ROM 需重新核对 SystemUI 私有接口。 |
 
 ## 上游与许可
 
