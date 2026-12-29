@@ -1,0 +1,35 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <queries>
+        <intent><action android:name="android.intent.action.EDIT"/><data android:mimeType="image/*"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:mimeType="image/*"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.APP_GALLERY"/></intent>
+    </queries>
+    <application android:name=".ScreenshotApp" android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme" android:allowBackup="false"
+        android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <meta-data android:name="xposedmodule" android:value="true"/>
+        <meta-data android:name="xposeddescription" android:value="@string/module_description"/>
+        <meta-data android:name="xposedminversion" android:value="82"/>
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope"/>
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".WebCaptureActivity" android:exported="false"/>
+        <activity android:name=".ViewResultActivity" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Light.NoActionBar.TranslucentDecor"/>
+        <service android:name=".ImageJobService" android:foregroundServiceType="dataSync" android:exported="true"
+            android:permission="android.permission.STATUS_BAR_SERVICE"/>
+        <provider android:name=".CaptureFramesProvider" android:authorities="${applicationId}.frames"
+            android:exported="true" android:permission="android.permission.STATUS_BAR_SERVICE"/>
+        <provider android:name=".EditorSettingsProvider" android:authorities="${applicationId}.settings"
+            android:exported="true" android:permission="android.permission.STATUS_BAR_SERVICE"/>
+    </application>
+</manifest>

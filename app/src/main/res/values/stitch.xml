@@ -1,0 +1,31 @@
+<resources>
+    <string name="error_seam_pair_only">Path-based seams support only two adjacent frames</string>
+    <string name="error_seam_stream_pair_only">Streaming seam requires two adjacent frames</string>
+    <string name="error_seam_insufficient_overlap">The scroll distance is too large and there is not enough overlap for reliable automatic stitching.</string>
+    <string name="seam_path_confirmed">Adjacent scroll path confirmed</string>
+    <string name="error_no_frames">No captured frames to stitch</string>
+    <string name="error_seam_count_mismatch">The seam count does not match the image count</string>
+    <string name="error_long_image_too_large">The long screenshot is too large. Select fewer images or compress the screenshots.</string>
+    <string name="seam_content_too_short">There is too little content to detect the seam. Confirm it manually.</string>
+    <string name="seam_duplicate_skipped">Possible duplicate frame or no movement detected. The overlap was skipped automatically.</string>
+    <string name="seam_no_candidate">No usable seam candidates found</string>
+    <string name="seam_low_texture">The overlapping area has too little detail. Manual seam confirmation is required.</string>
+    <string name="seam_low_consensus">Overlapping blocks do not agree. Manual seam confirmation is required.</string>
+    <string name="seam_unstable_anchor">Overlap anchors are unstable. Manual seam confirmation is required.</string>
+    <string name="seam_high_score">Candidate overlap score is too high. Manual seam confirmation is required.</string>
+    <string name="seam_ambiguous">Several candidates are too similar. Manual seam confirmation is required.</string>
+    <string name="seam_passed">Automatic seam confirmed</string>
+    <string name="error_stream_source_missing">The long screenshot to crop does not exist</string>
+    <string name="error_stream_crop_invalid">Invalid long screenshot crop area</string>
+    <string name="error_stream_frame_invalid">The frame to be written is invalid</string>
+    <string name="stream_path_confirmed">Continuous scroll path confirmed</string>
+    <string name="stream_low_confidence">Low-confidence candidate: %1$s</string>
+    <string name="error_stream_height_limit">Long screenshot height exceeds the PNGJ/Android processing limit</string>
+    <string name="error_stream_crop_decode">Could not decode long screenshot crop blocks</string>
+    <string name="error_stream_publish">Could not publish streaming PNG</string>
+    <string name="error_stream_size_verify">Streaming PNG size verification failed</string>
+    <string name="error_stream_region_verify">Streaming PNG region verification failed</string>
+    <string name="error_stream_read_frame">Could not read raw frame: %1$s</string>
+    <string name="error_stream_decode_frame">Could not decode original frame: %1$s</string>
+    <string name="error_stream_empty_frame_region">Frame %1$d has no output content: %2$d-%3$d</string>
+</resources>

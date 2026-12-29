@@ -1,0 +1,31 @@
+<resources>
+    <string name="error_seam_pair_only">轨迹接缝只支持相邻两帧</string>
+    <string name="error_seam_stream_pair_only">流式接缝需要相邻两帧</string>
+    <string name="error_seam_insufficient_overlap">滚动距离过大、重合不足，无法可靠自动接缝</string>
+    <string name="seam_path_confirmed">相邻滚动轨迹确认</string>
+    <string name="error_no_frames">没有可拼接的采样帧</string>
+    <string name="error_seam_count_mismatch">接缝数量与图片数量不一致</string>
+    <string name="error_long_image_too_large">长图过大，请减少图片数量或压缩截图</string>
+    <string name="seam_content_too_short">可用内容太短，需手动确认接缝</string>
+    <string name="seam_duplicate_skipped">疑似重复帧或无位移，已自动跳过重叠部分</string>
+    <string name="seam_no_candidate">没有找到可用接缝候选</string>
+    <string name="seam_low_texture">重叠区纹理过少，已转入手动接缝</string>
+    <string name="seam_low_consensus">重叠块共识不足，已转入手动接缝</string>
+    <string name="seam_unstable_anchor">重叠锚点不稳定，已转入手动接缝</string>
+    <string name="seam_high_score">候选重叠评分过高，已转入手动接缝</string>
+    <string name="seam_ambiguous">多个候选接近，已转入手动接缝</string>
+    <string name="seam_passed">自动接缝通过</string>
+    <string name="error_stream_source_missing">待裁剪长图不存在</string>
+    <string name="error_stream_crop_invalid">长图裁剪区域无效</string>
+    <string name="error_stream_frame_invalid">待写入帧无效</string>
+    <string name="stream_path_confirmed">连续滚动轨迹确认</string>
+    <string name="stream_low_confidence">低置信候选：%1$s</string>
+    <string name="error_stream_height_limit">长图高度超过 PNGJ/Android 可处理范围</string>
+    <string name="error_stream_crop_decode">长图裁剪分块解码失败</string>
+    <string name="error_stream_publish">流式 PNG 发布失败</string>
+    <string name="error_stream_size_verify">流式 PNG 尺寸校验失败</string>
+    <string name="error_stream_region_verify">流式 PNG 区域校验失败</string>
+    <string name="error_stream_read_frame">无法读取原始帧：%1$s</string>
+    <string name="error_stream_decode_frame">无法解码原始帧：%1$s</string>
+    <string name="error_stream_empty_frame_region">第 %1$d 帧没有可输出内容：%2$d-%3$d</string>
+</resources>

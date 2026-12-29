@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.whiteyun.screenshot'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.whiteyun.screenshot'
+        minSdk 29
+        targetSdk 36
+        versionCode 23
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'ar.com.hjg:pngj:2.1.0'
+    compileOnly 'de.robv.android.xposed:api:82'
+}
