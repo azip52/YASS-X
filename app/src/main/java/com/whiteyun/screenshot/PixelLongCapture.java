@@ -236,6 +236,7 @@ final class PixelLongCapture {
                         request.putBoolean("reverse", reverse);
                         context.getContentResolver().call(CaptureFramesProvider.ROOT, "finish", id, request);
                         context.startForegroundService(new Intent().setClassName(APP, APP + ".ImageJobService"));
+                        Log.i("YASS-X", "Queued long screenshot with " + count + " frames");
                     } else if (id != null) context.getContentResolver().call(CaptureFramesProvider.ROOT, "discard", id, null);
                 } catch (RuntimeException e) { Log.w("YASS-X", "Could not queue long screenshot", e); }
                 MAIN.post(() -> {

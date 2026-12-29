@@ -22,7 +22,7 @@ public final class SystemUiModule implements IXposedHookLoadPackage {
     }
 
     @Override public void handleLoadPackage(XC_LoadPackage.LoadPackageParam p) {
-        if (!UI.equals(p.packageName) || !UI.equals(p.processName)) return;
+        if (!UI.equals(p.packageName) || !(UI.equals(p.processName) || (UI + ":screenshot").equals(p.processName))) return;
         try {
             Class<?> controller = type(p.classLoader, "ScreenshotController");
             Class<?> data = type(p.classLoader, "ScreenshotData");
@@ -62,7 +62,7 @@ public final class SystemUiModule implements IXposedHookLoadPackage {
                     } catch (RuntimeException e) { Log.w("YASS-X", "Editor settings unavailable", e); }
                 }
             });
-            Log.i("YASS-X", "Pixel screenshot editor hooks installed");
+            Log.i("YASS-X", "Pixel screenshot editor hooks installed in " + p.processName);
             PixelLongCapture.install(p.classLoader, controller, data);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             Log.w("YASS-X", "Unsupported SystemUI screenshot adapter", e);
