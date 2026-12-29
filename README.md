@@ -8,7 +8,7 @@
 
 > **由 GPT-6.3-Astra 开发**
 
-**[下载已验证的 0.2.1 测试 APK（GitHub Actions #11）](https://github.com/azip52/YASS-X/actions/runs/52498611576)**
+**[下载已验证的 0.2.1 测试 APK（GitHub Actions #11）](https://github.com/azip52/YASS-X/actions/runs/52498611576)** · 仅通过 Actions 构建产物分发，不提供 GitHub Releases。
 
 YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截图」。同时按下**电源键和音量下键**，在系统截图操作条点最右侧的**双箭头**，当前页面就会自动滚动。你可以留在原应用，等长图保存后再从通知打开。
 
