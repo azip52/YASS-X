@@ -7,8 +7,8 @@ android {
         applicationId 'com.whiteyun.screenshot'
         minSdk 36
         targetSdk 36
-        versionCode 29
-        versionName '0.2.0'
+        versionCode 30
+        versionName '0.2.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

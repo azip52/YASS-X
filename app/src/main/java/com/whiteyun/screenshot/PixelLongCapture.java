@@ -67,8 +67,11 @@ final class PixelLongCapture {
                     (int) field(shot, "displayId") != Display.DEFAULT_DISPLAY ||
                     (boolean) field(shot, "suppressLongScreenshot") || field(shot, "bitmap") == null) return chain.proceed();
             Object proxy = field(chain.getThisObject(), "viewProxy");
-            Offer current = new Offer((Context) field(chain.getThisObject(), "context"), (View) field(proxy, "view"),
-                    proxy, shot, chain.getThisObject(), chain.getArg(2));
+            Context context = (Context) field(chain.getThisObject(), "context");
+            ComponentName foreground = captureTarget(context, shot);
+            if (foreground == null) return chain.proceed();
+            Offer current = new Offer(context, (View) field(proxy, "view"), proxy, shot,
+                    chain.getThisObject(), chain.getArg(2), foreground);
             Context theme = current.shelf.getContext();
             int icon = theme.getResources().getIdentifier("ic_screenshot_scroll", "drawable", UI);
             if (icon == 0) return chain.proceed();
@@ -112,11 +115,13 @@ final class PixelLongCapture {
         final Context context;
         final View shelf;
         final Object proxy, shot, controller, callback;
+        final ComponentName foreground;
         final CompletableFuture<Uri> export = new CompletableFuture<>();
         Object chip;
-        Offer(Context c, View shelf, Object proxy, Object shot, Object controller, Object callback) {
+        Offer(Context c, View shelf, Object proxy, Object shot, Object controller, Object callback, ComponentName foreground) {
             this.context = c; this.shelf = shelf; this.proxy = proxy; this.shot = shot;
             this.controller = controller; this.callback = callback;
+            this.foreground = foreground;
         }
         void release() {
             shelf.removeOnAttachStateChangeListener(this);
@@ -136,6 +141,28 @@ final class PixelLongCapture {
 
     private static String label(Context c, String zh, String en) {
         return "zh".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage()) ? zh : en;
+    }
+
+    private static ComponentName captureTarget(Context context, Object shot) {
+        List<ActivityManager.RunningTaskInfo> tasks = context.getSystemService(ActivityManager.class).getRunningTasks(1);
+        if (tasks.isEmpty()) return null;
+        ActivityManager.RunningTaskInfo task = tasks.get(0);
+        ComponentName policy = (ComponentName) field(shot, "topComponent");
+        ComponentName top = task.topActivity;
+        if (task.taskId != (int) field(shot, "taskId") || (int) field(task, "displayId") != Display.DEFAULT_DISPLAY
+                || policy == null || top == null || !policy.getPackageName().equals(top.getPackageName())) return null;
+        // Pixel's policy can name the task's launch component while a child Activity is visible.
+        if (policy.equals(top) || policy.equals(task.baseActivity)
+                || task.baseIntent != null && policy.equals(task.baseIntent.getComponent())) return top;
+        try {
+            return canonical(context, top).equals(canonical(context, policy)) ? top : null;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) { return null; }
+    }
+
+    private static ComponentName canonical(Context context, ComponentName name)
+            throws android.content.pm.PackageManager.NameNotFoundException {
+        ActivityInfo info = context.getPackageManager().getActivityInfo(name, 0);
+        return info.targetActivity == null ? name : ComponentName.createRelative(name.getPackageName(), info.targetActivity);
     }
 
     private static void begin(Offer o) {
@@ -195,13 +222,11 @@ final class PixelLongCapture {
             windows = context.getSystemService(WindowManager.class);
             am = context.getSystemService(ActivityManager.class);
             ActivityManager.RunningTaskInfo foreground = top();
-            component = foreground.topActivity;
+            component = offer.foreground;
             policyComponent = (ComponentName) field(offer.shot, "topComponent");
             task = (int) field(offer.shot, "taskId");
-            if (task != foreground.taskId || component == null || policyComponent == null
-                    || !(component.equals(policyComponent) || canonical(component).equals(canonical(policyComponent)))) {
-                throw new IOException("Foreground changed: screenshot=" + task + "/" + policyComponent
-                        + ", foreground=" + foreground.taskId + "/" + component);
+            if (task != foreground.taskId || !component.equals(foreground.topActivity)) {
+                throw new IOException("Foreground changed since the screenshot was taken");
             }
             uid = context.getPackageManager().getApplicationInfo(component.getPackageName(), 0).uid;
             userId = (Integer) UserHandle.class.getMethod("getIdentifier").invoke(android.os.Process.myUserHandle());
@@ -218,11 +243,6 @@ final class PixelLongCapture {
             windowingMode = foreground.getClass().getMethod("getWindowingMode");
             input = context.getSystemService(InputManager.class);
             inject = InputManager.class.getMethod("injectInputEvent", InputEvent.class, int.class, int.class);
-        }
-
-        private ComponentName canonical(ComponentName name) throws android.content.pm.PackageManager.NameNotFoundException {
-            ActivityInfo info = context.getPackageManager().getActivityInfo(name, 0);
-            return info.targetActivity == null ? name : ComponentName.createRelative(name.getPackageName(), info.targetActivity);
         }
 
         ActivityManager.RunningTaskInfo top() throws IOException {

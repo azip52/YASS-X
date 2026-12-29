@@ -1,4 +1,4 @@
-# YASS-X 0.2.0 · 截图
+# YASS-X 0.2.1 · 截图
 
 [![构建状态](https://img.shields.io/github/actions/workflow/status/azip52/YASS-X/android.yml?branch=main&label=Build%20YASS-X&logo=github)](https://github.com/azip52/YASS-X/actions/workflows/android.yml)
 ![Powered by GPT-6.3-Astra](https://img.shields.io/badge/Powered%20by-GPT--6.3--Astra-202938)

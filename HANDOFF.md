@@ -1,6 +1,6 @@
 # YASS-X 开发交接
 
-**开发基线为 0.2.0（versionCode 29）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [上一版已验收源码 a843592](https://github.com/azip52/YASS-X/tree/a843592c0cf29ab2cda21d400105dcc6713d481e) · [Actions #6](https://github.com/azip52/YASS-X/actions/runs/52492301084)
+**开发基线为 0.2.1（versionCode 30）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [上一版已验收源码 a843592](https://github.com/azip52/YASS-X/tree/a843592c0cf29ab2cda21d400105dcc6713d481e) · [Actions #6](https://github.com/azip52/YASS-X/actions/runs/52492301084)
 
 ## 产品约定
 
@@ -39,6 +39,7 @@
 | 0.1.3 · [d8fd3c5](https://github.com/azip52/YASS-X/commit/d8fd3c5e99d52b6bf384b0c536d4dc2168147b68) · [#4](https://github.com/azip52/YASS-X/actions/runs/52490747633) | 统一保存 URI 和启动 URI 的用户前缀，在最终 Intent 处分发编辑。符合条件的组合键截图使用单一长截图入口。 | 点铅笔直接进入配置的 Google 相册编辑 Activity。Chrome 自绘 Canvas 页面记录到 602 ms 手势和 12 px 尾段，持续采集时暴露截图进程被缓存的问题。 |
 | 0.1.4 · [fdcbb83](https://github.com/azip52/YASS-X/commit/fdcbb8396e9982606b7e9d09c09af2a82790e84a) · [#5](https://github.com/azip52/YASS-X/actions/runs/52491832219) | 将原生截图服务绑定延续到滚动会话结束。 | 自绘页关闭文档滚动，仅响应指针重绘。超过 12 秒后点「结束」，9 帧合成 1080 × 5893。对照 SysRq 截图来源为 7，编辑进入 Pixel 自带编辑器。 |
 | 0.1.5 · [a843592](https://github.com/azip52/YASS-X/commit/a843592c0cf29ab2cda21d400105dcc6713d481e) · [#6](https://github.com/azip52/YASS-X/actions/runs/52492301084) | 采用 Pixel 原生动作模型绘制长截图按钮。 | 分享、编辑、长截图的点击区域均为 117 × 117 px。点双箭头后，6 帧合成 1080 × 5042。通知发出后清空查看器设置，再点该通知，Google 相册打开原图。 |
+| 0.2.0 · [67342fb](https://github.com/azip52/YASS-X/commit/67342fb31bdf2e7d7985d619bb1ee050935b84a3) · [#10](https://github.com/azip52/YASS-X/actions/runs/52497739049) | 迁移到 libxposed API 101、限定 SDK 范围、识别 Activity 别名并按 URI 清理原图。 | 升级并重启后，截图进程加载 API 101。原故障页面取得首帧，切换任务后停止并保留原图。系统设置自动到底，5 帧合成 1080 × 4852，删除本次原图，相邻普通截图保留。 |
 
 ## 开发、构建与安装
 
@@ -66,9 +67,11 @@ adb -s $serial logcat -b all -d -s 'YASS-X:I' | Select-Object -Last 40
 adb -s $serial shell run-as com.whiteyun.screenshot ls -R files/image-jobs
 ```
 
-## 0.2.0 故障定位
+## 前台组件误判
 
 测试机的 `PolicyRequestProcessor` 使用启动 Activity 的别名，同一前台任务的 `RunningTaskInfo.topActivity` 返回该别名指向的实际组件。0.1.5 在用户点击双箭头后直接比较组件名，抛出 `Foreground changed`，尚未写入首帧。0.2.0 解析 Activity 别名，仍会拒绝任务、用户或实际组件变化。
+
+在系统设置的子页面，策略还可能返回任务的启动组件。0.2.1 在收到首帧时核对任务 ID、显示器、所属应用和组件关系，同时记住真正位于前台的 Activity。点击双箭头及之后的手势都必须仍处于该任务和该 Activity。
 
 ## 下一轮回归
 
