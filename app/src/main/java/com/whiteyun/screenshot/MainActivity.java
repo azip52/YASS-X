@@ -21,12 +21,9 @@ import java.util.LinkedHashSet;
 
 public final class MainActivity extends Activity {
     private static final int PICK = 10, NOTIFY = 11;
-    private static final int WEB = 1, IMAGES = 2;
-    private int pendingTool;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        pendingTool = state == null ? 0 : state.getInt("tool");
         LinearLayout root = Ui.page(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -45,9 +42,10 @@ public final class MainActivity extends Activity {
         gear.setOnClickListener(v -> showSettings());
         header.addView(gear, Ui.dp(this, 48), Ui.dp(this, 48));
         content.addView(header);
-        addAction(content, R.string.web, R.drawable.ic_web, 26, () -> startTool(WEB));
-        addAction(content, R.string.images, R.drawable.ic_images, 10, () -> startTool(IMAGES));
+        addAction(content, R.string.web, R.drawable.ic_web, 26, () -> startActivity(new Intent(this, WebCaptureActivity.class)));
+        addAction(content, R.string.images, R.drawable.ic_images, 10, this::openPicker);
         ImageJobService.resumePending(this);
+        requestCompletionAlerts();
     }
 
     private void addAction(LinearLayout parent, int label, int icon, int gap, Runnable action) {
@@ -56,36 +54,15 @@ public final class MainActivity extends Activity {
         parent.addView(Ui.button(this, label, icon, v -> action.run()), p);
     }
 
-    @Override protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        out.putInt("tool", pendingTool);
-    }
-
-    private void startTool(int tool) {
+    private void requestCompletionAlerts() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !Targets.preferences(this).getBoolean("asked_notify", false)) {
             Targets.preferences(this).edit().putBoolean("asked_notify", true).apply();
-            pendingTool = tool;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
-        } else {
-            openTool(tool);
         }
     }
 
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(request, permissions, results);
-        if (request == NOTIFY && pendingTool != 0) {
-            int tool = pendingTool;
-            pendingTool = 0;
-            openTool(tool);
-        }
-    }
-
-    private void openTool(int tool) {
-        if (tool == WEB) {
-            startActivity(new Intent(this, WebCaptureActivity.class));
-            return;
-        }
+    private void openPicker() {
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (Build.VERSION.SDK_INT >= 35) {
@@ -156,7 +133,8 @@ public final class MainActivity extends Activity {
         input.setId(android.view.View.generateViewId());
         label.setLabelFor(input.getId());
         input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setTextSize(15);
         input.setText(value);
         parent.addView(input);

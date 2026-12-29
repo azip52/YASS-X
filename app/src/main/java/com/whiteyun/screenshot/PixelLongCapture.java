@@ -44,8 +44,7 @@ final class PixelLongCapture {
                     try { reply.send(Message.obtain(null, 2)); } catch (RemoteException ignored) { }
                     return;
                 }
-                if (offer != null) removeChip(offer.shelf);
-                offer = null;
+                if (offer != null) offer.release();
                 if (active != null) active.stop = true;
                 Object shot = p.args[0];
                 if (XposedHelpers.getIntField(shot, "source") != 1 || !personal(shot) ||
@@ -53,6 +52,7 @@ final class PixelLongCapture {
                         XposedHelpers.getBooleanField(shot, "suppressLongScreenshot") || field(shot, "bitmap") == null) return;
                 Object proxy = field(p.thisObject, "viewProxy");
                 offer = new Offer((Context) field(p.thisObject, "context"), (View) field(proxy, "view"), proxy, shot);
+                offer.shelf.addOnAttachStateChangeListener(offer);
             }
             @Override protected void afterHookedMethod(MethodHookParam p) {
                 Offer current = offer;
@@ -68,13 +68,22 @@ final class PixelLongCapture {
         Log.i("YASS-X", "Pixel long screenshot hooks installed");
     }
 
-    private static final class Offer {
+    private static final class Offer implements View.OnAttachStateChangeListener {
         final Context context;
         final View shelf;
         final Object proxy, shot;
         Offer(Context c, View shelf, Object proxy, Object shot) {
             this.context = c; this.shelf = shelf; this.proxy = proxy; this.shot = shot;
         }
+        void release() {
+            shelf.removeOnAttachStateChangeListener(this);
+            if (offer == this) {
+                removeChip(shelf);
+                offer = null;
+            }
+        }
+        @Override public void onViewAttachedToWindow(View v) { }
+        @Override public void onViewDetachedFromWindow(View v) { release(); }
     }
 
     private static void removeChip(View view) {
@@ -103,7 +112,7 @@ final class PixelLongCapture {
                 Object reason = XposedHelpers.getStaticObjectField(type(o.context.getClassLoader(), "ScreenshotEvent"), "SCREENSHOT_DISMISSED_OTHER");
                 XposedHelpers.callMethod(o.proxy, "requestDismissal", reason, null);
                 active = session;
-                offer = null;
+                o.release();
                 new Thread(session, "YASS-X long capture").start();
             } catch (Exception | LinkageError e) {
                 Log.w("YASS-X", "Cannot start long screenshot", e);

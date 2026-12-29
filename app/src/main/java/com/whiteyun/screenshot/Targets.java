@@ -26,11 +26,13 @@ final class Targets {
     static boolean available(Context c, ComponentName component) {
         if (component == null || "com.whiteyun.screenshot".equals(component.getPackageName())) return false;
         try {
-            ActivityInfo info = c.getPackageManager().getActivityInfo(component, 0);
-            return info.exported && info.enabled && info.applicationInfo.enabled &&
+            ResolveInfo resolved = c.getPackageManager().resolveActivity(new Intent().setComponent(component), 0);
+            if (resolved == null || resolved.activityInfo == null) return false;
+            ActivityInfo info = resolved.activityInfo;
+            return info.exported &&
                     (info.permission == null || c.getPackageManager().checkPermission(
                             info.permission, "com.whiteyun.screenshot") == PackageManager.PERMISSION_GRANTED);
-        } catch (PackageManager.NameNotFoundException | SecurityException ex) {
+        } catch (SecurityException ex) {
             return false;
         }
     }
