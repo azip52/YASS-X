@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.text.InputType;
@@ -55,7 +54,7 @@ public final class MainActivity extends Activity {
     }
 
     private void requestCompletionAlerts() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !Targets.preferences(this).getBoolean("asked_notify", false)) {
             Targets.preferences(this).edit().putBoolean("asked_notify", true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
@@ -65,13 +64,11 @@ public final class MainActivity extends Activity {
     private void openPicker() {
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        if (Build.VERSION.SDK_INT >= 35) {
-            Intent ordered = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
-                    .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
-                    .putExtra(MediaStore.EXTRA_PICK_IMAGES_IN_ORDER, true);
-            try { startActivityForResult(ordered, PICK); return; }
-            catch (android.content.ActivityNotFoundException ignored) { }
-        }
+        Intent ordered = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
+                .putExtra(MediaStore.EXTRA_PICK_IMAGES_IN_ORDER, true);
+        try { startActivityForResult(ordered, PICK); return; }
+        catch (android.content.ActivityNotFoundException ignored) { }
         try { startActivityForResult(pick, PICK); }
         catch (android.content.ActivityNotFoundException e) { Toast.makeText(this, R.string.unsupported, Toast.LENGTH_LONG).show(); }
     }

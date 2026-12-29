@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class ImageJobService extends Service {
+    static final String FINISH_CAPTURE = "com.whiteyun.screenshot.FINISH_CAPTURE";
     private static final String QUEUE = "processing", RESULTS = "results";
     private static final int ACTIVE = 11;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -81,6 +82,10 @@ public final class ImageJobService extends Service {
                 .setProgress(0, 0, true).build();
         startForeground(ACTIVE, ongoing, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         worker.execute(() -> {
+            if (intent != null && FINISH_CAPTURE.equals(intent.getAction())) {
+                try { acceptCapture(intent); }
+                catch (Exception e) { Log.e("YASS-X", "Cannot queue captured frames", e); }
+            }
             if (intent != null && "retry".equals(intent.getAction()) && intent.getData() != null) {
                 Uri id = intent.getData();
                 String name = id.getSchemeSpecificPart();
@@ -108,6 +113,57 @@ public final class ImageJobService extends Service {
     }
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onTimeout(int startId, int fgsType) { stopSelf(); }
+
+    private void acceptCapture(Intent intent) throws IOException, JSONException {
+        String id = intent.getStringExtra("id");
+        if (id == null || !UUID.fromString(id).toString().equals(id)) throw new IOException("Invalid capture ID");
+        File job = new File(root(this), id);
+        File capturing = new File(job, "capturing");
+        // A redelivered start may arrive after queueing, publishing or a retryable failure.
+        if (!capturing.isFile() || new File(job, "request.json").exists() || new File(job, "retry.json").exists()) return;
+        int count = intent.getIntExtra("count", 0);
+        if (count < 2 || count > CaptureFramesProvider.LIMIT) throw new IOException("Invalid frame count");
+        for (int i = 0; i < count; i++) {
+            if (new File(job, "frame-" + i + ".png").length() <= 0) throw new IOException("Missing frame " + i);
+        }
+        JSONObject request = new JSONObject().put("count", count).put("reverse", intent.getBooleanExtra("reverse", false));
+        Uri original = intent.getData();
+        boolean persisted = false;
+        if (Album.isImageItem(original)) {
+            request.put("original", original.toString());
+            try {
+                getContentResolver().takePersistableUriPermission(original, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                persisted = true;
+            } catch (SecurityException e) {
+                Log.w("YASS-X", "Original screenshot grant is limited to this service start", e);
+            }
+        }
+        try { writeRequest(job, request); }
+        catch (IOException e) {
+            if (persisted) releaseOriginal(original);
+            throw e;
+        }
+        capturing.delete();
+    }
+
+    private void releaseOriginal(Uri original) {
+        try { getContentResolver().releasePersistableUriPermission(original, Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+        catch (SecurityException ignored) { /* Temporary grants end with the service. */ }
+    }
+
+    private boolean removeOriginal(JSONObject request, Uri published) {
+        Uri original = Uri.parse(request.optString("original"));
+        if (!Album.isImageItem(original)) return false;
+        try {
+            if (original.getLastPathSegment().equals(published.getLastPathSegment())) return false;
+            int removed = getContentResolver().delete(original, null, null);
+            Log.i("YASS-X", "Original screenshot cleanup: rows=" + removed);
+            return removed == 1;
+        } catch (RuntimeException e) {
+            Log.w("YASS-X", "Long screenshot published; could not delete its original", e);
+            return false;
+        } finally { releaseOriginal(original); }
+    }
 
     private static JSONObject read(File dir) throws IOException, JSONException {
         byte[] bytes = Files.readAllBytes(new File(dir, "request.json").toPath());
@@ -138,7 +194,9 @@ public final class ImageJobService extends Service {
             }
             if (!result.isFile() || result.length() == 0) throw new IOException("No PNG");
             Uri image = Album.publish(this, result, "Screenshot_" + job.getName() + ".png");
-            showResult(job, image, longShot ? R.string.long_saved : R.string.finished, getString(review ? R.string.review : R.string.tap_view));
+            int message = review ? R.string.review : R.string.tap_view;
+            if (request.has("count") && !removeOriginal(request, image)) message = R.string.original_retained;
+            showResult(job, image, longShot ? R.string.long_saved : R.string.finished, getString(message));
         } catch (Exception | OutOfMemoryError error) {
             if (Thread.currentThread().isInterrupted()) return;
             Log.e("YASS-X", "Image job failed", error);

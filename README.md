@@ -1,14 +1,14 @@
-# YASS-X 0.1.5 · 截图
+# YASS-X 0.2.0 · 截图
 
 [![构建状态](https://img.shields.io/github/actions/workflow/status/azip52/YASS-X/android.yml?branch=main&label=Build%20YASS-X&logo=github)](https://github.com/azip52/YASS-X/actions/workflows/android.yml)
 ![Powered by GPT-6.3-Astra](https://img.shields.io/badge/Powered%20by-GPT--6.3--Astra-202938)
-![Xposed Module](https://img.shields.io/badge/Xposed-Module-007ec6)
+![Xposed API 101](https://img.shields.io/badge/Xposed-API%20101-007ec6)
 ![Android 17 · API 37](https://img.shields.io/badge/Android-17%20%28API%2037%29-3c9b44?logo=android)
 ![Android SDK target 36](https://img.shields.io/badge/Android%20SDK-target%2036-82b600?logo=android)
 
 > **由 GPT-6.3-Astra 开发**
 
-**[下载已验证的 0.1.5 测试 APK（GitHub Actions）](https://github.com/azip52/YASS-X/actions/runs/52492301084)**
+**[下载 main 的测试 APK（GitHub Actions）](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)**
 
 YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截图」。同时按下**电源键和音量下键**，在系统截图操作条点最右侧的**双箭头**，当前页面就会自动滚动。你可以留在原应用，等长图保存后再从通知打开。
 
@@ -16,13 +16,13 @@ YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截�
 
 ## 安装前确认
 
-- **系统截图适配已在 Pixel 11 Pro XL、Android 17（API 37）上验证。** 其他 ROM 的 SystemUI 可能使用不同的截图接口。APK 的最低安装版本为 Android 10（API 29）。
-- 系统截图操作条需要支持传统 Xposed API 82 的框架。[Vector](https://github.com/JingMatrix/Vector)。首页的网页捕获和选图拼接可以独立使用。
+- **系统截图适配已在 Pixel 11 Pro XL、Android 17（API 37）上验证。** 其他 ROM 的 SystemUI 可能使用不同的截图接口。APK 的最低安装版本为 Android 16（API 36），编译和目标 SDK 均为 36。SystemUI 模块只在 API 37 加载。
+- 系统截图操作条需要支持现代 libxposed API 101 的框架。首页的网页捕获和选图拼接可在 API 36 及以上独立使用。[Vector](https://github.com/JingMatrix/Vector)
 
 ## 下载与启用
 
-1. 登录 GitHub，打开上方的构建页面，在 **Artifacts** 中下载 **YASS-X-debug**。解压 ZIP，安装其中的 `app-debug.apk`。如果这次运行的产物已过期，可查看 `main` 上较新的成功构建。[构建列表](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)
-2. 打开一次「截图」。Android 13 及以上请允许通知，以便从完成通知打开图片。关闭通知时，成功生成的图片仍会写入相册。
+1. 登录 GitHub，打开上方的构建页面，选择绿色通过的运行，在 **Artifacts** 中下载 **YASS-X-debug**。解压 ZIP，安装其中的 `app-debug.apk`。如果这次运行的产物已过期，可查看 `main` 上较新的成功构建。[构建列表](https://github.com/azip52/YASS-X/actions/workflows/android.yml?query=branch%3Amain)
+2. 打开一次「截图」。请允许通知，以便从完成通知打开图片。关闭通知时，成功生成的图片仍会写入相册。
 3. 在 Vector 中启用「截图」，勾选**系统界面**（`com.android.systemui`），应用更改并**重启手机**。
 4. 打开系统设置等可滚动页面，按一次截图组合键。在原有的分享和编辑按钮旁，应能看到上图的双箭头。
 
@@ -30,9 +30,9 @@ Actions 提供测试签名 APK。不同构建的签名可能不同，普通设�
 
 ## 截一张长图
 
-1. 先把想保留的内容滚到屏幕上，按**电源键 + 音量下键**。系统照常保存这一屏。
+1. 先把想保留的内容滚到屏幕上，按**电源键 + 音量下键**。系统先保存这一屏，普通截图可直接保留。
 2. 点**双箭头**开始长截图。模块使用固定的快速滚动手势逐屏采集，也能处理自行绘制并响应滑动的页面。
-3. 滚到底会自动收尾，也可以随时点右上角的**结束**。采集到至少两张不同画面后，应用在后台拼接，将 PNG 保存到系统相册的 `Pictures/Screenshots/`。
+3. 滚到底会自动收尾，也可以随时点右上角的**结束**。采集到至少两张不同画面后，应用在后台拼接，将 PNG 保存到系统相册的 `Pictures/Screenshots/`。长图保存成功后，应用会删除这次组合键生成的原图。没有取得后续画面或拼接保存失败时，原图保留。
 4. 点**长截图已保存**通知查看这张图。如果通知提示检查接缝，可以在看图工具中放大查看。
 
 ## 首页工具与打开方式

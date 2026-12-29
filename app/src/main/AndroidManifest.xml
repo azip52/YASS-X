@@ -9,13 +9,9 @@
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.APP_GALLERY"/></intent>
     </queries>
     <application android:name=".ScreenshotApp" android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:description="@string/module_description"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
-        <meta-data android:name="xposedmodule" android:value="true"/>
-        <meta-data android:name="xposeddescription" android:value="@string/module_description"/>
-        <meta-data android:name="xposedminversion" android:value="82"/>
-        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

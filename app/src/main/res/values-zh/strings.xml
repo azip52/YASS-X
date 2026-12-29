@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">截图</string>
-    <string name="module_description">为系统截图操作条配置外部编辑器</string>
+    <string name="module_description">为系统截图操作条添加长截图并配置编辑器</string>
+    <string name="original_retained">长截图已保存，原截图可能仍在相册中。</string>
     <string name="web">捕获网页</string>
     <string name="images">选择图像</string>
     <string name="settings">设置</string>

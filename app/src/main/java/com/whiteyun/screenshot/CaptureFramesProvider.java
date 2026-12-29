@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import java.io.*;
 import java.util.*;
-import org.json.*;
 
 /** Private frame spool shared only with the privileged screenshot component. */
 public final class CaptureFramesProvider extends ContentProvider {
@@ -35,17 +34,9 @@ public final class CaptureFramesProvider extends ContentProvider {
             }
             File dir = active(id);
             if ("discard".equals(method)) ImageJobService.clear(dir);
-            else if ("finish".equals(method)) {
-                int count = extras.getInt("count");
-                if (count < 2 || count > LIMIT) throw new IllegalArgumentException("Frame count");
-                for (int i = 0; i < count; i++) {
-                    if (new File(dir, "frame-" + i + ".png").length() <= 0) throw new IOException("Missing frame");
-                }
-                ImageJobService.writeRequest(dir, new JSONObject().put("count", count).put("reverse", extras.getBoolean("reverse")));
-                new File(dir, "capturing").delete();
-            } else throw new IllegalArgumentException("Unknown action");
+            else throw new IllegalArgumentException("Unknown action");
             return response;
-        } catch (IOException | JSONException e) { throw new IllegalStateException(e); }
+        } catch (IOException e) { throw new IllegalStateException(e); }
     }
 
     @Override public synchronized ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {

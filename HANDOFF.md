@@ -1,6 +1,6 @@
 # YASS-X 开发交接
 
-**交接基线为 0.1.5（versionCode 28）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [已验收源码 a843592](https://github.com/azip52/YASS-X/tree/a843592c0cf29ab2cda21d400105dcc6713d481e) · [Actions #6](https://github.com/azip52/YASS-X/actions/runs/52492301084)
+**开发基线为 0.2.0（versionCode 29）**。应用名「截图」，包名 `com.whiteyun.screenshot`。本轮验收使用 Pixel 11 Pro XL、Android 17 / API 37、构建号 `CP4A.261205.008.B2`、Vector。组合键通过 ADB 输入，SystemUI 实际报告来源为 1。编辑器和看图工具在验收后均恢复留空。[用户指南](README.md) · [上一版已验收源码 a843592](https://github.com/azip52/YASS-X/tree/a843592c0cf29ab2cda21d400105dcc6713d481e) · [Actions #6](https://github.com/azip52/YASS-X/actions/runs/52492301084)
 
 ## 产品约定
 
@@ -12,7 +12,7 @@
 
 | 要改的行为 | 代码入口 |
 | --- | --- |
-| 模块加载、作用域、组合键来源与编辑器分发 | [xposed_init](app/src/main/assets/xposed_init)、[作用域声明](app/src/main/res/values/style.xml)、[SystemUiModule](app/src/main/java/com/whiteyun/screenshot/SystemUiModule.java) |
+| 模块加载、作用域、组合键来源与编辑器分发 | [API 101 入口与作用域](app/src/main/resources/META-INF/xposed)、[SystemUiModule](app/src/main/java/com/whiteyun/screenshot/SystemUiModule.java) |
 | 原生双箭头、截图服务绑定、手势、取帧与结束控件 | [PixelLongCapture](app/src/main/java/com/whiteyun/screenshot/PixelLongCapture.java) |
 | 跨进程写入采集帧、后台任务、写入相册 | [CaptureFramesProvider](app/src/main/java/com/whiteyun/screenshot/CaptureFramesProvider.java)、[ImageJobService](app/src/main/java/com/whiteyun/screenshot/ImageJobService.java)、[Album](app/src/main/java/com/whiteyun/screenshot/Album.java) |
 | 判断重复画面、计算重叠与接缝、输出 PNG | [LongScreenshotStitcher](app/src/main/java/com/whiteyun/screenshot/LongScreenshotStitcher.java)、[StreamingLongScreenshotStitcher](app/src/main/java/com/whiteyun/screenshot/StreamingLongScreenshotStitcher.java) |
@@ -22,12 +22,12 @@
 ### SystemUI 到相册
 
 1. **识别本次截图。** Vector 的作用域选 `com.android.systemui`，此 ROM 的服务实际运行在 `com.android.systemui:screenshot`。编辑分发将 `source == 1` 且属于当前用户的保存结果与 URI 关联。Pixel 导出时可带用户前缀，启动编辑器前会去掉它。匹配最终的 `ACTION_EDIT` Intent 后才替换组件，保留原图、extras 和 URI 授权。其他来源沿用系统动作。
-2. **建立会话。** `PixelLongCapture` 挂接 `ScreenshotController.handleScreenshot`，将 `ic_screenshot_scroll` 和点击动作交给 `ScreenshotShelfViewBinder.updateActions`。开始时核对前台组件、任务、用户、默认显示器和全屏状态。后续帧向 `TakeScreenshotService` 发起独立请求，以各自的回复 Messenger 关联，使用系统策略处理后的位图。切换前台任务、旋转或锁屏会触发会话检查。
+2. **建立会话。** `PixelLongCapture` 挂接 `ScreenshotController.handleScreenshot`，将 `ic_screenshot_scroll` 和点击动作交给 `ScreenshotShelfViewBinder.updateActions`。开始时核对截图策略给出的任务 ID、前台组件、用户、默认显示器和全屏状态。如果组件名不同，使用 PackageManager 核对 Activity 别名指向的实际组件。后续帧也须属于原任务。后续帧向 `TakeScreenshotService` 发起独立请求，以各自的回复 Messenger 关联，使用系统策略处理后的位图。切换前台任务、旋转或锁屏会触发会话检查。
 3. **保持服务存活。** 点双箭头时，`holdNativeRequest()` 暂持发起截图的原生完成回调，使系统进程的服务绑定持续到长截图结束。正常收尾由 `completeNativeRequest()` 发送完成消息。启动失败或被另一原生截图接替时，检查 `returnCallbackToShelf()` 归还回调的路径。只从截图进程自绑定曾导致该进程被缓存，「结束」按钮出现 ANR。
 4. **滚动与停机。** 首帧取自组合键截图。在屏宽中点按下，纵坐标从 `0.78H` 在 280 ms 内移至 `0.50H`，再用 320 ms 同向移动 **12 个物理像素**才抬手。整段沿用同一个按下时间，输入限定到原应用 UID。滚后等待 320 ms，隐藏「结束」，再等 180 ms 取帧。以相邻画面去重判断停止，起步遇阻可反向重试两次。反向帧在拼接前倒序。每次采集上限 48 帧，有至少两帧才提交拼接。
-5. **保存与通知。** 帧暂存于应用私有的 `files/image-jobs/<UUID>/`。`capturing` 标识采集中，原子改名生成的 `request.json` 表示已入队，失败可转为 `retry.json`。冷启动扫描已入队任务。MediaStore 以任务 UUID 命名，写完才发布到 `Pictures/Screenshots/`。成功后清理临时帧。每条完成通知绑定本图 URI，点开时才读取查看器设置。帧写入、后台服务和编辑设置读取的跨应用权限见 [AndroidManifest.xml](app/src/main/AndroidManifest.xml)。
+5. **保存与通知。** 帧暂存于应用私有的 `files/image-jobs/<UUID>/`。`capturing` 标识采集中，原子改名生成的 `request.json` 表示已入队，失败可转为 `retry.json`。冷启动扫描已入队任务。MediaStore 以任务 UUID 命名，写完才发布到 `Pictures/Screenshots/`。系统截图导出回调按同一个 ScreenshotData 关联原图 URI。收集到至少两帧才用显式服务 Intent 传入该 URI 的单项写授权；服务将 URI 与任务一起保存并尝试持久化授权。成品发布后只删除这条原图，再释放授权并清理临时帧。删除失败保留成品并在通知中提示。选图和网页任务不走删除流程。每条完成通知绑定本图 URI，点开时才读取查看器设置。帧写入、后台服务和编辑设置读取的跨应用权限见 [AndroidManifest.xml](app/src/main/AndroidManifest.xml)。
 
-## 六次构建解决了什么
+## 构建与验收记录
 
 下表按首次出现证据的版本记录。全部 APK 均由 Actions 生成测试签名并用 `adb install -r` 安装过。
 
@@ -43,7 +43,7 @@
 ## 开发、构建与安装
 
 - **分支与网络**　所有改动直接提交 `main`。本地做代码修改和校验，构建交给 GitHub Actions。本机访问 GitHub 遇到网络问题时，可按命令使用 `git -c http.proxy=socks5h://127.0.0.1:7890 …`。
-- **构建配置**　JDK 17、Gradle 8.11.1、AGP 8.10.1，`compileSdk/targetSdk 36`、`minSdk 29`。传统 Xposed API 82 是 `compileOnly` 依赖，模块入口由 APK 的 `assets/xposed_init` 声明。工作流在 `main` 推送后运行 `:app:assembleDebug` 并上传 `YASS-X-debug`。[应用配置](app/build.gradle) · [工作流](.github/workflows/android.yml)
+- **构建配置**　JDK 17、Gradle 8.11.1、AGP 8.10.1，`minSdk/compileSdk/targetSdk 36`。现代 libxposed API 101.0.1 的类只用于编译。APK 通过 `META-INF/xposed/` 声明入口和 SystemUI 静态作用域。模块在 `onPackageReady` 核对 API 37、包名和进程名后注册拦截器。工作流在 `main` 推送后运行 `:app:assembleDebug` 并上传 `YASS-X-debug`。[应用配置](app/build.gradle) · [工作流](.github/workflows/android.yml)
 - **产物溯源**　每次 APK 构建都按提交 SHA 找对应运行，核对分支、成功状态和压缩包摘要，解压后安装到 ADB 测试机。这台测试机已调整为允许不同测试签名覆盖安装。0.1.5 的 Actions artifact ID 为 `18132841954`，ZIP 的 SHA-256 为 `2074c1f62492fedef56874b25a39f7d082e20f8ac18049cff21d7a493c1a79c7`，解压后 APK 的 SHA-256 为 `103478fd9bc2552f946236e5d3b5811eb71011557080ebd9cf779f2d0376e79b`。
 
 在已解压 APK 的目录内运行以下 PowerShell 命令。涉及 SystemUI 的改动，安装后在 Vector 确认「截图」已启用、作用域已勾选「系统界面」，重启手机并解锁，再做组合键验收。模块 APK 安装成功和宿主已加载新代码是两个检查点。
@@ -65,6 +65,10 @@ adb -s $serial shell pidof com.android.systemui:screenshot
 adb -s $serial logcat -b all -d -s 'YASS-X:I' | Select-Object -Last 40
 adb -s $serial shell run-as com.whiteyun.screenshot ls -R files/image-jobs
 ```
+
+## 0.2.0 故障定位
+
+测试机的 `PolicyRequestProcessor` 使用启动 Activity 的别名，同一前台任务的 `RunningTaskInfo.topActivity` 返回该别名指向的实际组件。0.1.5 在用户点击双箭头后直接比较组件名，抛出 `Foreground changed`，尚未写入首帧。0.2.0 解析 Activity 别名，仍会拒绝任务、用户或实际组件变化。
 
 ## 下一轮回归
 

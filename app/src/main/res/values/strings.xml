@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Screenshot</string>
-    <string name="module_description">Screenshot editor routing for System UI</string>
+    <string name="module_description">Long screenshots and editor selection for System UI</string>
+    <string name="original_retained">Long screenshot saved. The original may still be in your album.</string>
     <string name="web">Capture webpage</string>
     <string name="images">Select images</string>
     <string name="settings">Settings</string>

@@ -8,6 +8,15 @@ import java.io.*;
 
 final class Album {
     private Album() {}
+    static boolean isImageItem(Uri uri) {
+        if (uri == null || !"content".equals(uri.getScheme()) || !"media".equals(uri.getHost())
+                || uri.getQuery() != null || uri.getFragment() != null) return false;
+        java.util.List<String> path = uri.getPathSegments();
+        return path.size() == 4 && (MediaStore.VOLUME_EXTERNAL.equals(path.get(0))
+                || MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(path.get(0)))
+                && "images".equals(path.get(1)) && "media".equals(path.get(2)) && path.get(3).matches("[0-9]+");
+    }
+
     static Uri publish(Context context, File png, String name) throws IOException {
         ContentResolver r = context.getContentResolver();
         Uri images = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
