@@ -3,6 +3,7 @@ package com.whiteyun.screenshot;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.*;
@@ -11,6 +12,8 @@ import android.view.*;
 import android.widget.*;
 import java.io.*;
 import java.lang.reflect.Method;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -21,7 +24,7 @@ import static com.whiteyun.screenshot.SystemUiModule.*;
 final class PixelLongCapture {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<IBinder, CompletableFuture<Object>> pending = Collections.synchronizedMap(new WeakHashMap<>());
-    private static final String CHIP = "com.whiteyun.screenshot.long";
+    private static final int CHIP = -19090;
     private static Offer offer;
     private static volatile Session active;
 
@@ -33,6 +36,11 @@ final class PixelLongCapture {
         Class<?> binder = type(loader, "ui.binder.ScreenshotShelfViewBinder");
         Method update = named(binder, "updateActions", List.class);
         Method scroll = named(controller, "requestScrollCapture", UUID.class, UserHandle.class);
+        Class<?> appearance = type(loader, "ui.viewmodel.ActionButtonAppearance");
+        Class<?> onClick = loader.loadClass("kotlin.jvm.functions.Function0");
+        Constructor<?> style = appearance.getConstructor(Drawable.class, CharSequence.class, CharSequence.class, boolean.class);
+        Constructor<?> model = type(loader, "ui.viewmodel.ActionButtonViewModel").getConstructor(appearance, int.class, boolean.class, onClick);
+        Object unit = loader.loadClass("kotlin.Unit").getField("INSTANCE").get(null);
         XposedBridge.hookMethod(handle, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam p) {
                 Messenger reply = (Messenger) field(p.args[2], "mReplyTo");
@@ -55,19 +63,38 @@ final class PixelLongCapture {
                         XposedHelpers.getIntField(shot, "displayId") != Display.DEFAULT_DISPLAY ||
                         XposedHelpers.getBooleanField(shot, "suppressLongScreenshot") || field(shot, "bitmap") == null) return;
                 Object proxy = field(p.thisObject, "viewProxy");
-                offer = new Offer((Context) field(p.thisObject, "context"), (View) field(proxy, "view"),
+                Offer current = new Offer((Context) field(p.thisObject, "context"), (View) field(proxy, "view"),
                         proxy, shot, p.thisObject, p.args[2]);
+                Context theme = current.shelf.getContext();
+                int icon = theme.getResources().getIdentifier("ic_screenshot_scroll", "drawable", UI);
+                if (icon == 0) return;
+                try {
+                    Object surface = style.newInstance(theme.getDrawable(icon), "", label(theme, "长截图", "Long screenshot"), true);
+                    Object click = Proxy.newProxyInstance(loader, new Class<?>[]{onClick}, (self, method, args) -> {
+                        switch (method.getName()) {
+                            case "invoke": begin(current); return unit;
+                            case "equals": return self == args[0];
+                            case "hashCode": return System.identityHashCode(self);
+                            default: return "YASS-X long screenshot";
+                        }
+                    });
+                    current.chip = model.newInstance(surface, CHIP, true, click);
+                } catch (ReflectiveOperationException e) {
+                    Log.w("YASS-X", "Native screenshot action unavailable", e);
+                    return;
+                }
+                offer = current;
                 offer.shelf.addOnAttachStateChangeListener(offer);
-            }
-            @Override protected void afterHookedMethod(MethodHookParam p) {
-                Offer current = offer;
-                if (current != null && current.shot == p.args[0] && !p.hasThrowable()) current.shelf.post(() -> addChip(current));
             }
         });
         XposedBridge.hookMethod(update, new XC_MethodHook() {
-            @Override protected void beforeHookedMethod(MethodHookParam p) { removeChip((View) p.args[1]); }
-            @Override protected void afterHookedMethod(MethodHookParam p) {
-                if (offer != null && offer.shelf == p.args[1] && !p.hasThrowable()) addChip(offer);
+            @Override protected void beforeHookedMethod(MethodHookParam p) {
+                if (offer == null || offer.shelf != p.args[1] || active != null) return;
+                List<?> nativeActions = (List<?>) p.args[0];
+                if (nativeActions.isEmpty()) return;
+                ArrayList<Object> actions = new ArrayList<>(nativeActions);
+                actions.add(offer.chip);
+                p.args[0] = actions;
             }
         });
         XposedBridge.hookMethod(scroll, new XC_MethodHook() {
@@ -82,6 +109,7 @@ final class PixelLongCapture {
         final Context context;
         final View shelf;
         final Object proxy, shot, controller, callback;
+        Object chip;
         Offer(Context c, View shelf, Object proxy, Object shot, Object controller, Object callback) {
             this.context = c; this.shelf = shelf; this.proxy = proxy; this.shot = shot;
             this.controller = controller; this.callback = callback;
@@ -106,38 +134,27 @@ final class PixelLongCapture {
         return "zh".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage()) ? zh : en;
     }
 
-    private static void addChip(Offer o) {
-        if (offer != o || active != null || o.shelf.findViewWithTag(CHIP) != null) return;
-        int id = o.context.getResources().getIdentifier("screenshot_actions", "id", UI);
-        View container = o.shelf.findViewById(id);
-        if (!(container instanceof LinearLayout) || ((LinearLayout) container).getChildCount() == 0) return;
-        Button chip = new Button(o.context);
-        chip.setTag(CHIP);
-        chip.setAllCaps(false);
-        chip.setText(label(o.context, "长截图", "Long screenshot"));
-        chip.setOnClickListener(v -> {
-            if (active != null || offer != o) return;
+    private static void begin(Offer o) {
+        if (active != null || offer != o) return;
+        try {
+            Session session = new Session(o);
+            session.checkTarget();
+            Object reason = XposedHelpers.getStaticObjectField(type(o.context.getClassLoader(), "ScreenshotEvent"), "SCREENSHOT_DISMISSED_OTHER");
+            session.holdNativeRequest();
             try {
-                Session session = new Session(o);
-                session.checkTarget();
-                Object reason = XposedHelpers.getStaticObjectField(type(o.context.getClassLoader(), "ScreenshotEvent"), "SCREENSHOT_DISMISSED_OTHER");
-                session.holdNativeRequest();
-                try {
-                    active = session;
-                    XposedHelpers.callMethod(o.proxy, "requestDismissal", reason, null);
-                    o.release();
-                    new Thread(session, "YASS-X long capture").start();
-                } catch (RuntimeException | Error e) {
-                    active = null;
-                    session.returnCallbackToShelf();
-                    throw e;
-                }
-            } catch (Exception | LinkageError e) {
-                Log.w("YASS-X", "Cannot start long screenshot", e);
-                Toast.makeText(o.context, label(o.context, "当前窗口无法启动长截图", "Cannot capture this window"), Toast.LENGTH_SHORT).show();
+                active = session;
+                XposedHelpers.callMethod(o.proxy, "requestDismissal", reason, null);
+                o.release();
+                new Thread(session, "YASS-X long capture").start();
+            } catch (RuntimeException | Error e) {
+                active = null;
+                session.returnCallbackToShelf();
+                throw e;
             }
-        });
-        ((LinearLayout) container).addView(chip);
+        } catch (Exception | LinkageError e) {
+            Log.w("YASS-X", "Cannot start long screenshot", e);
+            Toast.makeText(o.context, label(o.context, "当前窗口无法启动长截图", "Cannot capture this window"), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static final class Session implements Runnable {
