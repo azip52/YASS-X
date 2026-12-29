@@ -13,8 +13,8 @@ YASS-X 是 *Yet Another Screenshot Xposed* 的缩写，安装后显示为「截�
 
 ## 安装前确认
 
-- **系统截图适配已在 Pixel 11 Pro XL、Android 17（API 37）和 Vector 上验证。** 其他 ROM 的 SystemUI 可能使用不同的截图接口。APK 的最低安装版本为 Android 10（API 29）。
-- 系统截图操作条需要支持传统 Xposed API 82 的框架。首页的网页捕获和选图拼接可以独立使用。[Vector](https://github.com/JingMatrix/Vector)
+- **系统截图适配已在 Pixel 11 Pro XL、Android 17（API 37）上验证。** 其他 ROM 的 SystemUI 可能使用不同的截图接口。APK 的最低安装版本为 Android 10（API 29）。
+- 系统截图操作条需要支持传统 Xposed API 82 的框架。[Vector](https://github.com/JingMatrix/Vector)。首页的网页捕获和选图拼接可以独立使用。
 
 ## 下载与启用
 
