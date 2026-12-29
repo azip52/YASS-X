@@ -46,13 +46,17 @@ final class PixelLongCapture {
                     return;
                 }
                 if (offer != null) offer.release();
-                if (active != null) active.stop = true;
+                if (active != null) {
+                    active.stop = true;
+                    active.returnCallbackToShelf();
+                }
                 Object shot = p.args[0];
                 if (XposedHelpers.getIntField(shot, "source") != 1 || !personal(shot) ||
                         XposedHelpers.getIntField(shot, "displayId") != Display.DEFAULT_DISPLAY ||
                         XposedHelpers.getBooleanField(shot, "suppressLongScreenshot") || field(shot, "bitmap") == null) return;
                 Object proxy = field(p.thisObject, "viewProxy");
-                offer = new Offer((Context) field(p.thisObject, "context"), (View) field(proxy, "view"), proxy, shot);
+                offer = new Offer((Context) field(p.thisObject, "context"), (View) field(proxy, "view"),
+                        proxy, shot, p.thisObject, p.args[2]);
                 offer.shelf.addOnAttachStateChangeListener(offer);
             }
             @Override protected void afterHookedMethod(MethodHookParam p) {
@@ -77,9 +81,10 @@ final class PixelLongCapture {
     private static final class Offer implements View.OnAttachStateChangeListener {
         final Context context;
         final View shelf;
-        final Object proxy, shot;
-        Offer(Context c, View shelf, Object proxy, Object shot) {
+        final Object proxy, shot, controller, callback;
+        Offer(Context c, View shelf, Object proxy, Object shot, Object controller, Object callback) {
             this.context = c; this.shelf = shelf; this.proxy = proxy; this.shot = shot;
+            this.controller = controller; this.callback = callback;
         }
         void release() {
             shelf.removeOnAttachStateChangeListener(this);
@@ -116,10 +121,17 @@ final class PixelLongCapture {
                 Session session = new Session(o);
                 session.checkTarget();
                 Object reason = XposedHelpers.getStaticObjectField(type(o.context.getClassLoader(), "ScreenshotEvent"), "SCREENSHOT_DISMISSED_OTHER");
-                XposedHelpers.callMethod(o.proxy, "requestDismissal", reason, null);
-                active = session;
-                o.release();
-                new Thread(session, "YASS-X long capture").start();
+                session.holdNativeRequest();
+                try {
+                    active = session;
+                    XposedHelpers.callMethod(o.proxy, "requestDismissal", reason, null);
+                    o.release();
+                    new Thread(session, "YASS-X long capture").start();
+                } catch (RuntimeException | Error e) {
+                    active = null;
+                    session.returnCallbackToShelf();
+                    throw e;
+                }
             } catch (Exception | LinkageError e) {
                 Log.w("YASS-X", "Cannot start long screenshot", e);
                 Toast.makeText(o.context, label(o.context, "当前窗口无法启动长截图", "Cannot capture this window"), Toast.LENGTH_SHORT).show();
@@ -141,6 +153,9 @@ final class PixelLongCapture {
         final Method inject;
         final CompletableFuture<Messenger> service = new CompletableFuture<>();
         volatile boolean stop;
+        // Main thread only. The platform screenshot helper keeps its foreground binding
+        // until this request reports PROCESS_COMPLETE. Private frame requests use separate messengers.
+        private boolean holdingRequest;
         Button done;
         String id;
         int count;
@@ -175,6 +190,32 @@ final class PixelLongCapture {
             List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(1);
             if (tasks.isEmpty()) throw new IOException("No foreground task");
             return tasks.get(0);
+        }
+
+        @SuppressWarnings("unchecked")
+        private List<Object> callbacks() {
+            return (List<Object>) field(origin.controller, "currentRequestCallbacks");
+        }
+
+        void holdNativeRequest() throws IOException {
+            List<Object> callbacks = callbacks();
+            if (callbacks.size() != 1 || callbacks.get(0) != origin.callback) throw new IOException("Concurrent screenshot");
+            callbacks.remove(0);
+            holdingRequest = true;
+        }
+
+        void returnCallbackToShelf() {
+            if (holdingRequest) {
+                callbacks().add(origin.callback);
+                holdingRequest = false;
+            }
+        }
+
+        void completeNativeRequest() {
+            if (!holdingRequest) return;
+            holdingRequest = false;
+            try { ((Messenger) field(origin.callback, "mReplyTo")).send(Message.obtain(null, 2)); }
+            catch (RemoteException e) { Log.w("YASS-X", "Screenshot requester disconnected", e); }
         }
 
         void checkTarget() throws IOException {
@@ -234,7 +275,10 @@ final class PixelLongCapture {
             } catch (Exception | OutOfMemoryError | LinkageError e) { Log.w("YASS-X", "Long capture stopped", e); }
             finally {
                 if (previous != null) previous.recycle();
-                if (bound) context.unbindService(connection);
+                if (bound) {
+                    try { context.unbindService(connection); }
+                    catch (IllegalArgumentException e) { Log.w("YASS-X", "Screenshot service already disconnected", e); }
+                }
                 try {
                     if (id != null && count >= 2) {
                         Bundle request = new Bundle();
@@ -246,8 +290,12 @@ final class PixelLongCapture {
                     } else if (id != null) context.getContentResolver().call(CaptureFramesProvider.ROOT, "discard", id, null);
                 } catch (RuntimeException e) { Log.w("YASS-X", "Could not queue long screenshot", e); }
                 MAIN.post(() -> {
-                    if (done != null && done.isAttachedToWindow()) windows.removeViewImmediate(done);
-                    active = null;
+                    try {
+                        if (done != null && done.isAttachedToWindow()) windows.removeViewImmediate(done);
+                    } finally {
+                        active = null;
+                        completeNativeRequest();
+                    }
                     if (count < 2) Toast.makeText(context, label(context, "没有取得可拼接的后续画面", "No additional scroll frame captured"), Toast.LENGTH_SHORT).show();
                 });
             }
